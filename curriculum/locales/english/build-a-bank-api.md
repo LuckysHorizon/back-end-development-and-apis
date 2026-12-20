@@ -1694,13 +1694,23 @@ app.get("/accounts/:id", async (req, res) => {
 The `GET /accounts/:id` route should no longer have a `try/catch` block.
 
 ```js
-const __idRouteIdx =
-  __file.indexOf("'/accounts/:id'") !== -1
-    ? __file.indexOf("'/accounts/:id'")
-    : __file.indexOf('"/accounts/:id"');
-const __idRouteSnippet = __file.slice(__idRouteIdx, __idRouteIdx + 400);
+const __idRouteStart = __file.search(
+  /app\.get\s*\(\s*['"]\/accounts\/:id['"]/,
+);
+assert.notEqual(
+  __idRouteStart,
+  -1,
+  "Could not find the `GET /accounts/:id` route",
+);
+const __idRouteEnd = __file
+  .slice(__idRouteStart + 1)
+  .search(/\bapp\.\w+\s*\(/);
+const __idRoute =
+  __idRouteEnd === -1
+    ? __file.slice(__idRouteStart)
+    : __file.slice(__idRouteStart, __idRouteStart + 1 + __idRouteEnd);
 assert.notMatch(
-  __idRouteSnippet,
+  __idRoute,
   /try\s*\{/,
   "The `GET /accounts/:id` handler should not use `try/catch` - Express 5 handles async errors automatically",
 );
@@ -1709,14 +1719,29 @@ assert.notMatch(
 The `GET /accounts/:id` route should use `throw err` instead of `next(err)` for the not-found error.
 
 ```js
+const __idRouteStart2 = __file.search(
+  /app\.get\s*\(\s*['"]\/accounts\/:id['"]/,
+);
+assert.notEqual(
+  __idRouteStart2,
+  -1,
+  "Could not find the `GET /accounts/:id` route",
+);
+const __idRouteEnd2 = __file
+  .slice(__idRouteStart2 + 1)
+  .search(/\bapp\.\w+\s*\(/);
+const __idRoute2 =
+  __idRouteEnd2 === -1
+    ? __file.slice(__idRouteStart2)
+    : __file.slice(__idRouteStart2, __idRouteStart2 + 1 + __idRouteEnd2);
 assert.notMatch(
-  __file,
-  /\/accounts\/:id[\s\S]*?catch\s*\([\s\S]*?\)\s*\{[\s\S]*?next\s*\(/,
+  __idRoute2,
+  /catch\s*\([\s\S]*?\)\s*\{[\s\S]*?next\s*\(/,
   "The `GET /accounts/:id` handler should not have a `catch` block calling `next(err)` - use `throw err` directly",
 );
 assert.match(
-  __file,
-  /\/accounts\/:id[\s\S]*?throw\s+err/,
+  __idRoute2,
+  /throw\s+err/,
   "The `GET /accounts/:id` handler should use `throw err` to surface the 404 error",
 );
 ```
